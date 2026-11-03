@@ -68,7 +68,23 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
 .focus-x{background:none;border:none;color:var(--mu);cursor:pointer;font-size:.9rem}
 .ctr{display:flex;align-items:center;gap:10px;margin-top:6px}
 .ctr button{width:44px;height:44px;border-radius:11px;border:1px solid var(--bd);background:var(--card2);color:var(--am);font-size:1.3rem;font-weight:700;cursor:pointer}
-.ctr input{width:70px;text-align:center;font-size:1.1rem;font-weight:700;padding:11px 4px}
+.ctr input{width:92px;text-align:center;font-size:1.35rem;font-weight:800;padding:12px 4px;color:var(--am2);border-color:var(--am)}
+.ctr input:focus{outline:2px solid var(--am);outline-offset:1px}
+.ctr-hint{font-size:.64rem;color:var(--mu);text-align:right;margin-top:3px}
+.mic{display:flex;align-items:center;gap:8px;margin-top:7px}
+.mic button{flex:1;background:var(--card2);border:1px solid var(--am);border-radius:9px;color:var(--am);font-size:.8rem;font-weight:700;padding:11px;cursor:pointer}
+.mic button.rec{background:var(--warn);border-color:var(--warn);color:#fff;animation:pulse 1.2s infinite}
+.mic button:disabled{opacity:.45;border-color:var(--bd);color:var(--mu);cursor:not-allowed}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.mic-stat{font-size:.68rem;color:var(--mu);margin-top:5px;min-height:14px}
+.rc-btn{width:100%;background:var(--card2);border:1px solid var(--am);border-radius:9px;color:var(--am);font-size:.82rem;font-weight:700;padding:12px;cursor:pointer;margin-top:7px}
+.rc-btn.rec{background:var(--warn);border-color:var(--warn);color:#fff;animation:pulse 1.2s infinite}
+.rc-btn:disabled{opacity:.45;border-color:var(--bd);color:var(--mu)}
+.au-row{display:flex;align-items:center;gap:9px;background:var(--card2);border:1px solid var(--bd);border-radius:9px;padding:9px 10px;margin-top:7px}
+.au-row audio{flex:1;height:34px;max-width:100%}
+.au-x{background:none;border:none;color:var(--warn);font-size:.72rem;cursor:pointer;flex:0 0 auto}
+.au-dl{background:none;border:none;color:var(--am2);font-size:.72rem;cursor:pointer;flex:0 0 auto}
+.au-tag{display:inline-block;font-size:.68rem;background:var(--card2);border:1px solid var(--am);color:var(--am2);border-radius:20px;padding:3px 9px;margin:6px 4px 0 0}
 .ctr-lbl{font-size:.78rem;color:var(--tx);flex:1}
 .req{background:var(--card2);border:1px solid var(--am);border-radius:11px;padding:12px;margin-top:6px}
 .req-note{font-size:.68rem;color:var(--mu);margin-top:8px;line-height:1.4}
@@ -180,15 +196,16 @@ label{font-size:.72rem;color:var(--mu);display:block;margin:12px 0 5px}
       <div class="ctr">
         <span class="ctr-lbl">\u21A9 Backing up <span style="color:var(--mu);font-size:.7rem">(reps)</span></span>
         <button onclick="bump('back',-1)">\u2212</button>
-        <input type="number" id="ctr-back" value="0" min="0" inputmode="numeric">
+        <input type="number" id="ctr-back" value="0" min="0" inputmode="numeric" onfocus="this.select()">
         <button onclick="bump('back',1)">+</button>
       </div>
       <div class="ctr" style="margin-top:10px">
         <span class="ctr-lbl">\u27F2 Flexing <span style="color:var(--mu);font-size:.7rem">(reps)</span></span>
         <button onclick="bump('flex',-1)">\u2212</button>
-        <input type="number" id="ctr-flex" value="0" min="0" inputmode="numeric">
+        <input type="number" id="ctr-flex" value="0" min="0" inputmode="numeric" onfocus="this.select()">
         <button onclick="bump('flex',1)">+</button>
       </div>
+      <div class="ctr-hint">Tap a number to type it in, or use \u2212 / +</div>
       <div class="req-note">Every horse backs up and flexes every time it's worked \u2014 log the reps before saving.</div>
     </div>
     <label>Skills worked this session <span id="pick-count" style="color:var(--am2)"></span></label>
@@ -197,6 +214,14 @@ label{font-size:.72rem;color:var(--mu);display:block;margin:12px 0 5px}
     <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="pickFocusAll()">\u2605 Select my starred exercises</button>
     <label>Session note (optional)</label>
     <textarea id="sess-note" rows="3" placeholder="How it went, what improved, what to try next…"></textarea>
+    <div class="mic">
+      <button id="mic-sess" onclick="toggleDictation('sess-note','mic-sess','mic-sess-stat')">\u{1F3A4} Dictate note</button>
+    </div>
+    <div class="mic-stat" id="mic-sess-stat"></div>
+    <label>Voice memo (optional)</label>
+    <button class="rc-btn" id="rc-btn" onclick="toggleRecord()">\u{1F534} Record voice memo</button>
+    <div class="mic-stat" id="rc-stat"></div>
+    <div id="rc-list"></div>
     <div class="row2">
       <button class="btn btn-ghost" onclick="closeModal('m-sess')">Cancel</button>
       <button class="btn btn-am" onclick="saveSession()">Save Session</button>
@@ -429,6 +454,8 @@ function renderCard(){
             ${unlocked?`<button class="nt-btn ${noteOf(h,sk.id)?'has':''}" id="ntbtn${sk.id}" onclick="toggleNote('${sk.id}')">${noteOf(h,sk.id)?'\u270E Edit note':'\uFF0B Add note'}</button>
             <div class="nt-box" id="ntbox${sk.id}">
               <textarea id="ntta${sk.id}" rows="2" placeholder="What you saw, what to work on next\u2026">${esc(noteOf(h,sk.id))}</textarea>
+              <div class="mic"><button id="mic${sk.id}" onclick="toggleDictation('ntta${sk.id}','mic${sk.id}','micst${sk.id}')">\u{1F3A4} Dictate</button></div>
+              <div class="mic-stat" id="micst${sk.id}"></div>
               <div class="row2" style="margin-top:8px">
                 <button class="btn btn-ghost btn-sm" onclick="cancelNote('${sk.id}')">Cancel</button>
                 <button class="btn btn-am btn-sm" onclick="saveNote('${sk.id}')">Save note</button>
@@ -474,6 +501,178 @@ function rerenderKeepingOpen(){
   window.scrollTo(0,y);
 }
 
+// ─── AUDIO STORE (IndexedDB \u2014 localStorage is far too small for audio) ───
+const ADB={db:null};
+function audioDB(){
+  return new Promise((res,rej)=>{
+    if(ADB.db)return res(ADB.db);
+    const r=indexedDB.open('circlep_audio',1);
+    r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('clips'))db.createObjectStore('clips');};
+    r.onsuccess=e=>{ADB.db=e.target.result;res(ADB.db);};
+    r.onerror=()=>rej(r.error);
+  });
+}
+function audioPut(id,blob){return audioDB().then(db=>new Promise((res,rej)=>{
+  const t=db.transaction('clips','readwrite');t.objectStore('clips').put(blob,id);
+  t.oncomplete=()=>res();t.onerror=()=>rej(t.error);}));}
+function audioGet(id){return audioDB().then(db=>new Promise((res,rej)=>{
+  const t=db.transaction('clips','readonly');const q=t.objectStore('clips').get(id);
+  q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error);}));}
+function audioDel(id){return audioDB().then(db=>new Promise((res,rej)=>{
+  const t=db.transaction('clips','readwrite');t.objectStore('clips').delete(id);
+  t.oncomplete=()=>res();t.onerror=()=>rej(t.error);}));}
+
+// ─── VOICE MEMO RECORDER ───
+let mediaRec=null, recChunks=[], recTimer=null, recSecs=0;
+let pendingClips=[];           // clips recorded before the session is saved
+function recMime(){
+  const opts=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/aac',''];
+  for(const m of opts){ if(!m||(window.MediaRecorder&&MediaRecorder.isTypeSupported(m)))return m; }
+  return '';
+}
+function toggleRecord(){
+  if(mediaRec&&mediaRec.state==='recording'){ mediaRec.stop(); return; }
+  if(!navigator.mediaDevices||!window.MediaRecorder){
+    setStat('rc-stat','Audio recording isn\'t supported in this browser.');
+    const b=document.getElementById('rc-btn'); if(b)b.disabled=true; return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    const mt=recMime();
+    mediaRec=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream);
+    recChunks=[]; recSecs=0;
+    mediaRec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data);};
+    mediaRec.onstart=()=>{
+      const b=document.getElementById('rc-btn');
+      if(b){b.classList.add('rec');}
+      recTimer=setInterval(()=>{recSecs++;const b2=document.getElementById('rc-btn');
+        if(b2)b2.textContent='\u23F9 Stop \u2014 '+mmss(recSecs);},1000);
+      const b3=document.getElementById('rc-btn'); if(b3)b3.textContent='\u23F9 Stop \u2014 0:00';
+      setStat('rc-stat','Recording\u2026 tap Stop when finished.');
+    };
+    mediaRec.onstop=()=>{
+      clearInterval(recTimer);
+      stream.getTracks().forEach(t=>t.stop());
+      const b=document.getElementById('rc-btn');
+      if(b){b.classList.remove('rec');b.textContent='\u{1F534} Record voice memo';}
+      const blob=new Blob(recChunks,{type:mediaRec.mimeType||'audio/webm'});
+      const id='a'+Date.now()+Math.floor(Math.random()*999);
+      audioPut(id,blob).then(()=>{
+        pendingClips.push({id:id,dur:recSecs,type:blob.type});
+        setStat('rc-stat','Memo saved \u2014 record another if you like.');
+        renderPendingClips();
+      }).catch(()=>setStat('rc-stat','Could not save the recording on this device.'));
+      mediaRec=null;
+    };
+    mediaRec.start();
+  }).catch(err=>{
+    setStat('rc-stat', (err&&err.name==='NotAllowedError')
+      ? 'Microphone blocked \u2014 allow mic access for this site in your browser settings.'
+      : 'Could not start recording.');
+  });
+}
+function mmss(t){const m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s;}
+function renderPendingClips(){
+  const el=document.getElementById('rc-list');
+  if(!el)return;
+  el.innerHTML=pendingClips.map((c,i)=>
+    `<div class="au-row"><span style="font-size:.76rem;color:var(--am2)">\u{1F3A7} ${mmss(c.dur)}</span>
+     <span style="flex:1;font-size:.72rem;color:var(--mu)">Memo ${i+1}</span>
+     <button class="au-x" onclick="dropPendingClip(${i})">remove</button></div>`).join('');
+}
+function dropPendingClip(i){
+  const c=pendingClips[i];
+  if(c)audioDel(c.id).catch(()=>{});
+  pendingClips.splice(i,1);
+  renderPendingClips();
+}
+// Play / download / delete a saved clip
+function playClip(sessIdx,clipIdx,holderId){
+  const h=horse();const c=h.sessions[sessIdx].audio[clipIdx];
+  audioGet(c.id).then(blob=>{
+    const el=document.getElementById(holderId);
+    if(!blob){if(el)el.innerHTML='<span style="font-size:.72rem;color:var(--mu)">Recording not found on this device.</span>';return;}
+    const url=URL.createObjectURL(blob);
+    el.innerHTML=`<audio controls autoplay src="${url}"></audio>`;
+  });
+}
+function shareClip(sessIdx,clipIdx){
+  const h=horse();const s=h.sessions[sessIdx];const c=s.audio[clipIdx];
+  audioGet(c.id).then(blob=>{
+    if(!blob){alert('That recording isn\'t on this device.');return;}
+    const ext=(blob.type.indexOf('mp4')>=0||blob.type.indexOf('aac')>=0)?'m4a':'webm';
+    const fname=`${h.name.replace(/[^a-z0-9]/gi,'-')}-${s.date.replace(/[^a-z0-9]/gi,'-')}-memo${clipIdx+1}.${ext}`;
+    const file=new File([blob],fname,{type:blob.type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+      navigator.share({files:[file],title:h.name+' voice memo'}).catch(()=>{});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();
+      alert('Your browser can\'t share audio directly \u2014 the file was downloaded so you can attach it to a text or email.');
+    }
+  });
+}
+function delClip(sessIdx,clipIdx){
+  const h=horse();const s=h.sessions[sessIdx];
+  if(!confirm('Delete this voice memo?'))return;
+  const c=s.audio[clipIdx];
+  audioDel(c.id).catch(()=>{});
+  s.audio.splice(clipIdx,1);
+  save();renderSessions();
+}
+
+// ─── VOICE DICTATION ───
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null, recTarget=null, recBtn=null, recStat=null, recBase='';
+function setStat(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg||'';}
+function stopDictation(){
+  if(rec){try{rec.stop();}catch(e){}}
+}
+function toggleDictation(targetId,btnId,statId){
+  if(!SR){
+    setStat(statId,'Voice input isn\'t supported in this browser \u2014 use the microphone key on your keyboard instead.');
+    const b=document.getElementById(btnId); if(b)b.disabled=true;
+    return;
+  }
+  // tapping the active button stops recording
+  if(rec && recBtn===btnId){ stopDictation(); return; }
+  if(rec){ stopDictation(); }
+  const ta=document.getElementById(targetId);
+  recTarget=targetId; recBtn=btnId; recStat=statId;
+  recBase=ta.value ? ta.value.replace(/\s+$/,'')+' ' : '';
+  rec=new SR();
+  rec.continuous=true; rec.interimResults=true; rec.lang='en-US';
+  rec.onstart=()=>{
+    const b=document.getElementById(btnId);
+    if(b){b.classList.add('rec');b.textContent='\u23F9 Stop \u2014 listening\u2026';}
+    setStat(statId,'Listening\u2026 speak naturally, then tap Stop.');
+  };
+  rec.onresult=e=>{
+    let fin='',int='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal)fin+=t; else int+=t;
+    }
+    if(fin)recBase=(recBase+fin).replace(/\s+/g,' ');
+    const el=document.getElementById(targetId);
+    if(el)el.value=(recBase+int).trim();
+  };
+  rec.onerror=e=>{
+    const msg=e.error==='not-allowed'||e.error==='service-not-allowed'
+      ? 'Microphone blocked \u2014 allow mic access for this site in your browser settings.'
+      : e.error==='no-speech' ? 'Didn\'t catch anything \u2014 tap to try again.'
+      : 'Voice input stopped ('+e.error+').';
+    setStat(statId,msg);
+  };
+  rec.onend=()=>{
+    const b=document.getElementById(btnId);
+    if(b){b.classList.remove('rec');b.textContent=targetId==='sess-note'?'\u{1F3A4} Dictate note':'\u{1F3A4} Dictate';}
+    const el=document.getElementById(targetId);
+    if(el&&el.value.trim())setStat(statId,'Saved to the note \u2014 edit by hand if needed.');
+    else setStat(statId,'');
+    rec=null;recTarget=null;recBtn=null;
+  };
+  try{rec.start();}catch(e){setStat(statId,'Could not start voice input.');rec=null;}
+}
+
 // ─── SKILL NOTES ───
 function toggleCue(id){
   const b=document.getElementById('cue'+id);
@@ -513,6 +712,13 @@ function renderSessions(){
       <div class="s-date">${s.date}</div>
       ${(s.worked&&s.worked.length)?`<div class="worked">${s.worked.map(id=>`<span class="worked-tag">B${blockNumOf(id)} · ${esc(skillName(id))}</span>`).join('')}</div>`:''}
       ${s.note?`<div class="s-note" style="margin-top:8px">${esc(s.note)}</div>`:''}
+      ${(s.audio&&s.audio.length)?s.audio.map((c,ci)=>`
+        <div class="au-row">
+          <span style="font-size:.76rem;color:var(--am2)">\u{1F3A7} ${mmss(c.dur||0)}</span>
+          <span id="au${i}_${ci}" style="flex:1"><button class="au-dl" onclick="playClip(${i},${ci},'au${i}_${ci}')">\u25B6 Play</button></span>
+          <button class="au-dl" onclick="shareClip(${i},${ci})">share</button>
+          <button class="au-x" onclick="delClip(${i},${ci})">\u2715</button>
+        </div>`).join(''):''}
       <div class="s-meta">\u21A9 Backing ${s.back||0} \u00b7 \u27F2 Flexing ${s.flex||0}</div>
       <div class="s-meta">${s.snapshot}</div></div>`;
   }).join('');
@@ -524,6 +730,10 @@ function openSession(){
   document.getElementById('sess-note').value='';
   document.getElementById('ctr-back').value=0;
   document.getElementById('ctr-flex').value=0;
+  pendingClips=[];
+  const rl=document.getElementById('rc-list'); if(rl)rl.innerHTML='';
+  setStat('rc-stat','');
+  const rb=document.getElementById('rc-btn'); if(rb)rb.textContent='\u{1F534} Record voice memo';
   document.getElementById('sess-pick').innerHTML=BLOCKS.map((b,bi)=>
     `<div class="pick-blk">${b.title}</div>`+b.skills.map(sk=>
       `<div class="pick-row" id="pk${sk.id}" onclick="togglePick('${sk.id}')">
@@ -570,10 +780,15 @@ function saveSession(){
   if(!sessPick.length){
     if(!confirm('No skills selected for this session. The owner\'s update won\'t show what you worked on \u2014 save anyway?'))return;
   }
-  h.sessions.push({date:new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}),note:document.getElementById('sess-note').value.trim(),snapshot:snap,worked:sessPick.slice(),back:back,flex:flex});
+  h.sessions.push({date:new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}),note:document.getElementById('sess-note').value.trim(),snapshot:snap,worked:sessPick.slice(),back:back,flex:flex,audio:pendingClips.slice()});
+  pendingClips=[];
   save();closeModal('m-sess');renderSessions();
 }
-function delSession(i){const h=horse();h.sessions.splice(i,1);save();renderSessions();}
+function delSession(i){
+  const h=horse();const s=h.sessions[i];
+  if(s.audio)s.audio.forEach(c=>audioDel(c.id).catch(()=>{}));
+  h.sessions.splice(i,1);save();renderSessions();
+}
 
 // ─── HORSES ───
 function openAddHorse(){document.getElementById('add-name').value='';document.getElementById('add-notes').value='';document.getElementById('m-add').classList.add('show');}
@@ -608,7 +823,7 @@ function importData(){
   try{const d=JSON.parse(txt);if(!Array.isArray(d.horses))throw 0;DB=Object.assign({horses:[],gate:12},d);save();closeModal('m-set');renderHome();alert('Import complete.');}
   catch(e){alert('That did not look like a valid backup file.');}
 }
-function closeModal(id){document.getElementById(id).classList.remove('show');}
+function closeModal(id){stopDictation();document.getElementById(id).classList.remove('show');}
 
 // ─── SHARING ───
 function buildProgressText(){
@@ -655,6 +870,7 @@ function buildSessionText(i){
   }
   if(s.note)lines.push(s.note,'');
   lines.push(`\u21A9 Backing up: ${s.back||0} reps \u00b7 \u27F2 Flexing: ${s.flex||0} reps`);
+  if(s.audio&&s.audio.length)lines.push(`\u{1F3A7} ${s.audio.length} voice memo${s.audio.length>1?'s':''} \u2014 sent separately`);
   lines.push('');
   lines.push('Block scores: '+s.snapshot);
   const cb=currentBlock(h.scores,DB.gate);
