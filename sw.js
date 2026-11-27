@@ -2,9 +2,9 @@
 // Pages: try the network first (so updates you push to GitHub show up right away),
 // fall back to the saved copy when there's no signal at the barn.
 // Icons/manifest: use the saved copy first.
-const CACHE = 'circle-p-v1';
+const CACHE = 'circle-p-v2';
 const FILES = ['./Scorecard.html', './index.html', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
+  './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
