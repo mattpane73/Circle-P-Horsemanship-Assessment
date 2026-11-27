@@ -1,0 +1,17 @@
+{
+  "name": "Circle P Horsemanship Scorecard",
+  "short_name": "Circle P",
+  "description": "Horse training scorecard, session log and owner homework — Circle P Groundwork Series",
+  "id": "./Scorecard.html",
+  "start_url": "./Scorecard.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14100b",
+  "theme_color": "#14100b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
